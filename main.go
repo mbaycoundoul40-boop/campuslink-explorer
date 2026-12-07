@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"html/template"
 	"log"
@@ -11,45 +12,99 @@ import (
 // Un code pays valide = 3 lettres (ex : MAR).
 var codeValide = regexp.MustCompile(`^[A-Za-z]{3}$`)
 
-// page charge et affiche une page HTML avec ses données.
-func page(w http.ResponseWriter, fichier string, donnees any) {
+// cfg est la configuration chargée au démarrage (port, URL de l'API, délai maximal...).
+var cfg Config
+
+// page charge un template, l'exécute dans un tampon, puis l'envoie avec le bon code HTTP.
+func page(w http.ResponseWriter, statut int, fichier string, donnees any) {
 	tmpl, err := template.ParseFiles("templates/base.html", "templates/"+fichier)
 	if err != nil {
-		http.Error(w, "Erreur de template", http.StatusInternalServerError)
 		log.Println(err)
+		http.Error(w, "Erreur de template", http.StatusInternalServerError)
 		return
 	}
-	if err := tmpl.ExecuteTemplate(w, "base", donnees); err != nil {
+	var tampon bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&tampon, "base", donnees); err != nil {
 		log.Println(err)
+		http.Error(w, "Erreur d'affichage de la page", http.StatusInternalServerError)
+		return
 	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(statut)
+	_, _ = tampon.WriteTo(w)
 }
 
 // erreur affiche la page d'erreur avec le bon code HTTP.
 func erreur(w http.ResponseWriter, code int, message string) {
-	w.WriteHeader(code)
-	page(w, "erreur.html", map[string]any{"Code": code, "Message": message})
+	page(w, code, "erreur.html", map[string]any{"Code": code, "Message": message})
 }
 
-// accueil affiche le nombre de pays disponibles.
+// statutDepuisErreur traduit une erreur de api.go en code HTTP et en message lisible.
+func statutDepuisErreur(err error) (int, string) {
+	var apiErr *APIError
+	if errors.As(err, &apiErr) {
+		switch apiErr.StatusCode {
+		case http.StatusBadRequest:
+			return http.StatusBadRequest, "Requête invalide."
+		case http.StatusNotFound:
+			return http.StatusNotFound, "Pays introuvable."
+		case http.StatusGatewayTimeout:
+			return http.StatusGatewayTimeout, "L'API a mis trop de temps à répondre."
+		}
+	}
+	return http.StatusBadGateway, "Les données sont indisponibles pour le moment."
+}
+
+// erreurDepuis journalise l'erreur puis affiche la page d'erreur adaptée.
+func erreurDepuis(w http.ResponseWriter, err error) {
+	log.Println(err)
+	code, message := statutDepuisErreur(err)
+	erreur(w, code, message)
+}
+
+// avertissementSecours renvoie le message à afficher quand on utilise la copie locale.
+func avertissementSecours(secours bool) string {
+	if secours {
+		return "Mode secours : l'API ne répond pas, les données affichées viennent d'une copie locale."
+	}
+	return ""
+}
+
+// accueil affiche le nombre de pays et le graphique SVG du nombre de pays par région.
 func accueil(w http.ResponseWriter, r *http.Request) {
-	pays, err := TousLesPays()
+	pays, secours, err := recupererTousLesPays(cfg)
 	if err != nil {
-		log.Println(err)
-		erreur(w, http.StatusBadGateway, "Les données sont indisponibles pour le moment.")
+		erreurDepuis(w, err)
 		return
 	}
-	page(w, "accueil.html", map[string]any{"NbPays": len(pays)})
+	svg := GenererGraphiqueBarresSVG(PaysParRegion(pays), 600, 300)
+	page(w, http.StatusOK, "accueil.html", map[string]any{
+		"NbPays":        len(pays),
+		"Graphique":     template.HTML(svg),
+		"Avertissement": avertissementSecours(secours),
+	})
 }
 
-// catalogue récupère tous les pays pour les afficher.
+// catalogue lit les paramètres (recherche, filtres, tri, page), puis affiche la liste.
 func catalogue(w http.ResponseWriter, r *http.Request) {
-	pays, err := TousLesPays()
+	filtres, err := LireFiltres(r.URL.Query())
 	if err != nil {
-		log.Println(err)
-		erreur(w, http.StatusBadGateway, "Les données sont indisponibles pour le moment.")
+		erreur(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	page(w, "catalogue.html", map[string]any{"Pays": pays})
+	pays, secours, err := recupererTousLesPays(cfg)
+	if err != nil {
+		erreurDepuis(w, err)
+		return
+	}
+	res := AppliquerCatalogue(pays, filtres)
+	res.SourceSecours = secours
+	res.Avertissement = avertissementSecours(secours)
+	page(w, http.StatusOK, "catalogue.html", map[string]any{
+		"R":    res,
+		"Prec": res.Filtres.Page - 1,
+		"Suiv": res.Filtres.Page + 1,
+	})
 }
 
 // fiche vérifie le code pays puis affiche les informations correspondantes.
@@ -59,31 +114,28 @@ func fiche(w http.ResponseWriter, r *http.Request) {
 		erreur(w, http.StatusBadRequest, "Code pays invalide : il faut 3 lettres.")
 		return
 	}
-	p, err := PaysParCode(code)
-	if errors.Is(err, ErrIntrouvable) {
-		erreur(w, http.StatusNotFound, "Pays introuvable.")
-		return
-	}
+	p, err := recupererPaysParCode(cfg, code)
 	if err != nil {
-		log.Println(err)
-		erreur(w, http.StatusBadGateway, "Les données sont indisponibles pour le moment.")
+		erreurDepuis(w, err)
 		return
 	}
-	page(w, "fiche.html", map[string]any{"Pays": p})
+	page(w, http.StatusOK, "fiche.html", map[string]any{"Pays": p})
 }
 
-// aPropos affiche la page « À propos »
+// aPropos affiche la page « À propos ».
 func aPropos(w http.ResponseWriter, r *http.Request) {
-	page(w, "apropos.html", nil)
+	page(w, http.StatusOK, "apropos.html", nil)
 }
 
-// introuvable affiche une erreur 404 si la page n’existe pas.
+// introuvable affiche une erreur 404 si la page n'existe pas.
 func introuvable(w http.ResponseWriter, r *http.Request) {
 	erreur(w, http.StatusNotFound, "Page introuvable.")
 }
 
-// main configure les routes et lance le serveur sur le port 8080.
+// main configure les routes et lance le serveur.
 func main() {
+	cfg = chargerConfig()
+
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 	mux.HandleFunc("GET /{$}", accueil)
@@ -92,6 +144,6 @@ func main() {
 	mux.HandleFunc("GET /a-propos", aPropos)
 	mux.HandleFunc("/", introuvable) // toute autre adresse = 404
 
-	log.Println("Serveur lancé sur http://localhost:8080")
-	log.Fatal(http.ListenAndServe(":8080", mux))
+	log.Println("Serveur lancé sur http://localhost:" + cfg.Port)
+	log.Fatal(http.ListenAndServe(":"+cfg.Port, mux))
 }

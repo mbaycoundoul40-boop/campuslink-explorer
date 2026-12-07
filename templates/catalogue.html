@@ -1,17 +1,60 @@
-Le HTML décrit le contenu et la structure de la page.
- Le CSS peut ensuite utiliser les classes pour gérer son apparence
 {{define "contenu"}}
 <h1>Catalogue</h1>
-<p>{{len .Pays}} pays</p>
+{{if .R.Avertissement}}<p class="alerte">{{.R.Avertissement}}</p>{{end}}
+
+<form method="get" action="/pays" class="filtres">
+  <label>Recherche
+    <input type="text" name="q" value="{{.R.Filtres.Recherche}}" placeholder="nom, nom officiel ou capitale">
+  </label>
+  <label>Région
+    <select name="region">
+      <option value="">Toutes</option>
+      {{range .R.RegionsDispo}}
+      <option value="{{.}}" {{if eq . $.R.Filtres.Region}}selected{{end}}>{{.}}</option>
+      {{end}}
+    </select>
+  </label>
+  <label>Population minimale
+    <input type="number" name="pop_min" min="0" value="{{if .R.Filtres.PopMin}}{{.R.Filtres.PopMin}}{{end}}">
+  </label>
+  <label>Trier par
+    <select name="tri">
+      <option value="nom" {{if eq .R.Filtres.Tri "nom"}}selected{{end}}>Nom (A à Z)</option>
+      <option value="nom_desc" {{if eq .R.Filtres.Tri "nom_desc"}}selected{{end}}>Nom (Z à A)</option>
+      <option value="pop_desc" {{if eq .R.Filtres.Tri "pop_desc"}}selected{{end}}>Population (décroissante)</option>
+      <option value="pop_asc" {{if eq .R.Filtres.Tri "pop_asc"}}selected{{end}}>Population (croissante)</option>
+    </select>
+  </label>
+  <label>Par page
+    <select name="taille">
+      <option value="10" {{if eq .R.Filtres.TaillePage 10}}selected{{end}}>10</option>
+      <option value="20" {{if eq .R.Filtres.TaillePage 20}}selected{{end}}>20</option>
+      <option value="30" {{if eq .R.Filtres.TaillePage 30}}selected{{end}}>30</option>
+    </select>
+  </label>
+  <button type="submit" class="bouton">Appliquer</button>
+</form>
+
+<p>{{.R.TotalFiltres}} pays trouvés (page {{.R.Filtres.Page}} sur {{.R.TotalPages}})</p>
+
+{{if .R.PaysList}}
 <ul class="grille">
-  {{range .Pays}}
+  {{range .R.PaysList}}
   <li class="carte">
     <a href="/pays/{{.Code}}">
-      <img src="{{.Drapeau.PNG}}" alt="Drapeau : {{.Nom.Commun}}" width="80">
-      <strong>{{.Nom.Commun}}</strong>
-      <span>{{range .Capitale}}{{.}}{{end}}</span>
+      <img src="{{.DrapeauURL}}" alt="{{.DrapeauAlt}}" width="80">
+      <strong>{{.Nom}}</strong>
+      <span>{{.Capitale}}</span>
     </a>
   </li>
   {{end}}
 </ul>
+{{else}}
+<p>Aucun pays ne correspond à votre recherche.</p>
+{{end}}
+
+<p class="pagination">
+  {{if gt .R.Filtres.Page 1}}<a class="bouton" href="/pays?{{.R.Filtres.QueryPage .Prec}}">← Précédent</a>{{end}}
+  {{if lt .R.Filtres.Page .R.TotalPages}}<a class="bouton" href="/pays?{{.R.Filtres.QueryPage .Suiv}}">Suivant →</a>{{end}}
+</p>
 {{end}}

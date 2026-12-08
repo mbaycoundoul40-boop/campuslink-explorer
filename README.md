@@ -16,6 +16,11 @@ Mission FR05 · Développement web et consommation d'API · Ynov Campus Nanterre
   **pagination** 10 / 20 / 30. Tout est programmé en Go, sans les options de l'API.
 - Noms des pays **en français** (traductions fournies par l'API) ; la recherche marche en français **et** en anglais.
 - Fiche détaillée d'un pays (route de détail de l'API) avec ses voisins et les pays de la même région.
+- Bloc **« Pour voyager »** sur chaque fiche, pensé pour un touriste : météo actuelle dans la capitale, indicatif téléphonique,
+  monnaie avec son symbole, langues parlées, côté de conduite, fuseau horaire, unités de mesure, début de la semaine,
+  extension des sites internet, organisations (UE, Schengen, ONU…).
+- Section **« Que faire à … ? »** sur chaque fiche : les loisirs à moins de 10 km de la capitale (musées, monuments,
+  nature et détente, sorties et spectacles), avec photo, courte description et lien vers l'article Wikipédia.
 - Page À propos : équipe et journal de bord.
 - Pages d'erreur **400**, **404** et **502** ; le serveur ne s'arrête jamais à cause d'une requête.
 - Délai maximal (timeout) sur chaque appel ; gestion de 404, 401/403, 429, 5xx, délai dépassé et JSON cassé.
@@ -25,6 +30,8 @@ Mission FR05 · Développement web et consommation d'API · Ynov Campus Nanterre
 
 - **Favoris** : bouton « Ajouter aux favoris » sur chaque fiche, liste commune enregistrée côté serveur dans `data/favoris.json`, page « Favoris ».
 - **Cache** : la collection est gardée 10 minutes en mémoire, l'API n'est pas rappelée à chaque page.
+- **API enchaînées** : REST Countries donne les coordonnées de la capitale, puis **Open-Meteo** donne la météo actuelle
+  à cet endroit, et **Wikipédia** donne les lieux à visiter autour (fiche d'un pays).
 - **504** : un délai dépassé renvoie une page **504**, les autres pannes de l'API une page **502**.
 
 **Bonus réalisés**
@@ -49,7 +56,7 @@ go run .
 
 Ouvrir <http://localhost:8080>. Lancer les tests : `go test ./...` (ou `go test -v ./...`).
 
-Variables du `.env` : `RESTCOUNTRIES_KEY` (obligatoire), `RESTCOUNTRIES_URL` (par défaut `https://api.restcountries.com`), `PORT` (par défaut `8080`).
+Variables du `.env` : `RESTCOUNTRIES_KEY` (obligatoire), `RESTCOUNTRIES_URL` (par défaut `https://api.restcountries.com`), `PORT` (par défaut `8080`), `METEO_URL` (par défaut `https://api.open-meteo.com`), `WIKIPEDIA_URL` (par défaut `https://fr.wikipedia.org`).
 
 ## 3. Routes du site
 
@@ -85,6 +92,15 @@ Routes de l'API exploitées (4) :
 (10, 20 ou 30) est calculé par notre code dans `catalogue.go`. La route `region/{REGION}` sert uniquement à afficher
 « Dans la même région » sur la fiche ; le filtre par région du catalogue est fait en Go.
 
+**2e API : Open-Meteo** – <https://open-meteo.com> – sans clé, usage non commercial autorisé.
+Route utilisée : `GET https://api.open-meteo.com/v1/forecast?latitude=…&longitude=…&current=temperature_2m,wind_speed_10m,weather_code&timezone=auto`.
+Délai maximal de 4 secondes : si la météo ne répond pas, la fiche s'affiche quand même, sans le bloc météo.
+
+**3e API : Wikipédia en français (MediaWiki)** – <https://fr.wikipedia.org/w/api.php> – sans clé, contenu sous licence CC BY-SA.
+Route utilisée : `GET /w/api.php?action=query&generator=geosearch&ggscoord=LAT|LON&ggsradius=10000&ggslimit=50&prop=pageimages|description&format=json&formatversion=2`.
+Notre code Go classe les lieux par catégorie de loisir à partir de mots-clés dans leur nom (`loisirs.go`) et écarte le reste
+(gares, hôpitaux, écoles…). Délai maximal de 5 secondes ; en cas d'échec, la section est simplement cachée.
+
 Source des données : REST Countries (citée dans le pied de page). Drapeaux : `flags.restcountries.com`.
 
 ## 5. Scénario de test
@@ -106,6 +122,8 @@ Source des données : REST Countries (citée dans le pied de page). Drapeaux : `
 | 13 | `GET /` avec `RESTCOUNTRIES_URL=http://localhost:9` dans `.env` | **API coupée** | 502, page d'erreur propre, le serveur continue | OK |
 | 14 | `.env` avec une fausse clé | Clé refusée (401) | 502 « Clé API refusée » | OK |
 | 15 | POST `/favoris` (code `SEN`) puis `GET /favoris` | Niveau + | Senegal apparaît dans les favoris, `data/favoris.json` mis à jour | OK |
+| 16 | `GET /element?code=ESP` | Deux API enchaînées | Bloc « Pour voyager » avec la météo à Madrid, +34, Euro (€), on roule à droite | OK |
+| 17 | `GET /element?code=ESP` | Loisirs (3e API) | Section « Que faire à Madrid ? » : musées, monuments, nature, sorties | OK |
 
 Ces cas sont aussi vérifiés automatiquement par `api_test.go` (fausse API avec 2 pages : 100 + 50 pays).
 

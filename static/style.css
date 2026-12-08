@@ -307,3 +307,34 @@ input:focus, select:focus { outline: none; border-color: var(--sarcelle); box-sh
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Fiche : « Pour voyager » ---------- */
+.voyage { margin-top: 2rem; }
+.voyage__grille { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: 1rem; align-items: stretch; }
+.meteo {
+  background: var(--degrade-bordeaux); color: #f1dfe4; border-radius: var(--rayon);
+  padding: 1.4rem; box-shadow: var(--ombre-forte); border-bottom: 3px solid var(--or);
+  display: flex; flex-direction: column; justify-content: center;
+}
+.meteo p { margin: 0; }
+.meteo__lieu { font-size: .9rem; }
+.meteo__temp { font-family: var(--police-titre); font-size: 3rem; font-weight: 700; color: var(--or-clair); line-height: 1.1; margin: .3rem 0 !important; }
+.meteo__desc { font-weight: 600; }
+.meteo__source { font-size: .75rem; opacity: .8; margin-top: .6rem !important; }
+.pratique {
+  margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .8rem;
+  background: var(--surface); border: 1px solid var(--bordure); border-top: 3px solid var(--or);
+  border-radius: var(--rayon); padding: 1.2rem;
+}
+.pratique dt { font-size: .8rem; color: var(--texte-doux); }
+.pratique dd { margin: .1rem 0 0; font-weight: 600; color: var(--nuit); }
+.organisations { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 .5rem; }
+.badge--or { background: var(--degrade-or); color: var(--nuit); }
+@media (max-width: 900px) { .voyage__grille { grid-template-columns: 1fr; } }
+
+/* ---------- Fiche : « Que faire ? » ---------- */
+.loisirs { margin-top: 1rem; }
+.loisirs__categorie { font-size: 1.1rem; margin: 1.4rem 0 .7rem; display: flex; align-items: center; gap: .4rem; }
+.lieu .carte__titre { font-size: 1rem; }
+.lieu__desc { margin: 0; font-size: .85rem; color: var(--texte-doux); line-height: 1.4; }
+.lieu__lien { margin-top: .3rem; font-size: .85rem; font-weight: 600; color: var(--sarcelle); }

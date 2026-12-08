@@ -418,3 +418,87 @@ func TestDelaiDonne504(t *testing.T) {
 		t.Errorf("panne de l'API : attendu 502, obtenu %d", rec.Code)
 	}
 }
+
+func TestInfosVoyageEtMeteo(t *testing.T) {
+	brut := `{"names":{"common":"Spain"},"codes":{"alpha_3":"ESP","alpha_2":"ES"},
+		"capitals":[{"name":"Madrid","coordinates":{"lat":40.4,"lng":-3.7}}],
+		"languages":[{"name":"Spanish"},{"name":"Catalan"}],
+		"currencies":[{"code":"EUR","name":"Euro","symbol":"€"}],
+		"calling_codes":["34"],"tlds":[".es"],"cars":{"driving_side":"right"},
+		"units":{"measurement_system":"metric"},"date":{"start_of_week":"monday"},
+		"memberships":{"eu":true,"schengen":true,"nato":true,"g7":false}}`
+	var p Pays
+	if err := json.Unmarshal([]byte(brut), &p); err != nil {
+		t.Fatal(err)
+	}
+	p.preparer()
+	if !p.CapOK || p.CapLat != 40.4 || p.CapLng != -3.7 {
+		t.Errorf("coordonnées de la capitale : %v %v %v", p.CapOK, p.CapLat, p.CapLng)
+	}
+	if p.IndicatifTexte() != "+34" || p.Conduite() != "À droite" || p.DebutSemaine() != "Lundi" {
+		t.Errorf("infos pratiques : %q %q %q", p.IndicatifTexte(), p.Conduite(), p.DebutSemaine())
+	}
+	if strings.Join(p.Langues, ",") != "Espagnol,Catalan" || p.Monnaies[0] != "Euro (€, EUR)" {
+		t.Errorf("langues/monnaies : %v %v", p.Langues, p.Monnaies)
+	}
+	if strings.Join(p.Organisations(), ",") != "Espace Schengen,OTAN,Union européenne" {
+		t.Errorf("organisations : %v", p.Organisations())
+	}
+
+	// 2e API (Open-Meteo simulée)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/forecast" || r.URL.Query().Get("latitude") != "40.4000" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Write([]byte(`{"current":{"time":"2026-12-08T22:00","temperature_2m":9.5,"wind_speed_10m":12.1,"weather_code":61}}`))
+	}))
+	defer srv.Close()
+	m, err := NouveauClientMeteo(srv.URL, time.Second).MeteoActuelle(context.Background(), p.CapLat, p.CapLng)
+	if err != nil || m.Actuelle.Temperature != 9.5 || m.HeureLocale() != "22:00" || !strings.Contains(m.Description(), "Pluie") {
+		t.Errorf("météo : %v %+v", err, m)
+	}
+	// Météo coupée : erreur, mais pas de plantage
+	var coupe *ClientMeteo
+	if _, err := coupe.MeteoActuelle(context.Background(), 0, 0); err == nil {
+		t.Error("une météo indisponible doit renvoyer une erreur")
+	}
+}
+
+func TestLoisirsAutour(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/w/api.php" || r.URL.Query().Get("ggscoord") != "40.4000|-3.7000" || r.Header.Get("User-Agent") == "" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Write([]byte(`{"batchcomplete":true,"query":{"pages":[
+			{"pageid":1,"title":"Gare d'Atocha","index":1},
+			{"pageid":2,"title":"Musée du Prado","index":2,"description":"musée d'art à Madrid","thumbnail":{"source":"https://img/prado.jpg"}},
+			{"pageid":3,"title":"Parc du Retiro","index":3},
+			{"pageid":4,"title":"Palais royal de Madrid","index":4},
+			{"pageid":5,"title":"Théâtre royal","index":5},
+			{"pageid":6,"title":"Hôpital La Paz","index":6}]}}`))
+	}))
+	defer srv.Close()
+	groupes, err := NouveauClientLoisirs(srv.URL, time.Second).LoisirsAutour(context.Background(), 40.4, -3.7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var noms []string
+	for _, g := range groupes {
+		for _, l := range g.Lieux {
+			noms = append(noms, g.Nom+":"+l.Titre)
+		}
+	}
+	voulu := "Musées et expositions:Musée du Prado|Monuments et patrimoine:Palais royal de Madrid|Nature et détente:Parc du Retiro|Sorties et spectacles:Théâtre royal"
+	if strings.Join(noms, "|") != voulu {
+		t.Errorf("loisirs : %v", noms)
+	}
+	if groupes[0].Lieux[0].Image != "https://img/prado.jpg" || groupes[0].Lieux[0].URL != "https://fr.wikipedia.org/?curid=2" {
+		t.Errorf("détails : %+v", groupes[0].Lieux[0])
+	}
+	// Ancien format (pages indexées par numéro) accepté aussi
+	if p := lirePagesWiki(json.RawMessage(`{"7":{"pageid":7,"title":"Zoo de Madrid"}}`)); len(p) != 1 || categorieDe(p[0].Titre) != 3 {
+		t.Errorf("ancien format : %+v", p)
+	}
+}

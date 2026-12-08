@@ -40,12 +40,62 @@
   <article class="detail"><h2>Population</h2><p>{{nombre $p.Population}} hab.</p></article>
   <article class="detail"><h2>Superficie</h2><p>{{if $p.Superficie}}{{nombre $p.Superficie}} km²{{else}}—{{end}}</p></article>
   <article class="detail"><h2>Densité</h2><p>{{if $p.Superficie}}{{decimal $p.Densite}} hab./km²{{else}}—{{end}}</p></article>
-  <article class="detail"><h2>Langues</h2><p>{{if $p.Langues}}{{joindre $p.Langues ", "}}{{else}}—{{end}}</p></article>
-  <article class="detail"><h2>Monnaies</h2><p>{{if $p.Monnaies}}{{joindre $p.Monnaies ", "}}{{else}}—{{end}}</p></article>
   <article class="detail"><h2>Codes</h2><p>{{$p.Codes.Alpha3}}{{if $p.Codes.Alpha2}} · {{$p.Codes.Alpha2}}{{end}}</p></article>
   <article class="detail"><h2>Accès à la mer</h2><p>{{if $p.Enclave}}Non (pays enclavé){{else}}Oui{{end}}</p></article>
-  {{if $p.Fuseaux}}<article class="detail"><h2>Fuseaux horaires</h2><p>{{joindre $p.Fuseaux ", "}}</p></article>{{end}}
 </section>
+
+<section class="voyage" aria-labelledby="titre-voyage">
+  <h2 id="titre-voyage" class="titre-section">Pour voyager en {{$p.Nom}}</h2>
+  <div class="voyage__grille">
+    {{with .Meteo}}
+    <article class="meteo">
+      <p class="meteo__lieu">Météo à {{$p.Capitale}} · {{.HeureLocale}} (heure locale)</p>
+      <p class="meteo__temp">{{decimal .Actuelle.Temperature}} °C</p>
+      <p class="meteo__desc">{{.Description}} · vent {{decimal .Actuelle.Vent}} km/h</p>
+      <p class="meteo__source">Source : Open-Meteo</p>
+    </article>
+    {{end}}
+    <dl class="pratique">
+      {{with $p.IndicatifTexte}}<div><dt>📞 Indicatif téléphonique</dt><dd>{{.}}</dd></div>{{end}}
+      {{with $p.Monnaies}}<div><dt>💶 Monnaie</dt><dd>{{joindre . ", "}}</dd></div>{{end}}
+      {{with $p.Langues}}<div><dt>🗣️ Langues parlées</dt><dd>{{joindre . ", "}}</dd></div>{{end}}
+      {{with $p.Conduite}}<div><dt>🚗 On roule</dt><dd>{{.}}</dd></div>{{end}}
+      {{with $p.Fuseaux}}<div><dt>🕒 Fuseau horaire</dt><dd>{{joindre . ", "}}</dd></div>{{end}}
+      {{with $p.SystemeMesure}}<div><dt>📏 Unités</dt><dd>{{.}}</dd></div>{{end}}
+      {{with $p.DebutSemaine}}<div><dt>📅 La semaine commence le</dt><dd>{{.}}</dd></div>{{end}}
+      {{with $p.Domaines}}<div><dt>🌐 Sites internet en</dt><dd>{{joindre . ", "}}</dd></div>{{end}}
+    </dl>
+  </div>
+  {{with $p.Organisations}}
+  <p class="organisations">{{range .}}<span class="badge badge--or">{{.}}</span>{{end}}</p>
+  {{end}}
+  {{with $p.ConseilSchengen}}<p class="note">🛂 {{.}}</p>{{end}}
+</section>
+
+{{if .Loisirs}}
+<section class="loisirs" aria-labelledby="titre-loisirs">
+  <h2 id="titre-loisirs" class="titre-section">Que faire à {{$p.Capitale}} et autour ?</h2>
+  <p class="note">Lieux situés à moins de 10 km de la capitale, d'après Wikipédia.</p>
+  {{range .Loisirs}}
+  <h3 class="loisirs__categorie"><span aria-hidden="true">{{.Icone}}</span> {{.Nom}}</h3>
+  <div class="grille grille--compacte">
+    {{range .Lieux}}
+    <a class="carte lieu" href="{{.URL}}" target="_blank" rel="noopener">
+      <div class="carte__drapeau">
+        {{if .Image}}<img src="{{.Image}}" alt="{{.Titre}}" loading="lazy">{{else}}<span class="carte__emoji" aria-hidden="true">📍</span>{{end}}
+      </div>
+      <div class="carte__corps">
+        <h4 class="carte__titre">{{.Titre}}</h4>
+        {{if .Description}}<p class="lieu__desc">{{.Description}}</p>{{end}}
+        <span class="lieu__lien">En savoir plus ↗</span>
+      </div>
+    </a>
+    {{end}}
+  </div>
+  {{end}}
+  <p class="meteo__source note">Source des lieux : Wikipédia (CC BY-SA).</p>
+</section>
+{{end}}
 
 {{if or $p.Liens.Wikipedia $p.Liens.Carte}}
 <p class="liens-externes">

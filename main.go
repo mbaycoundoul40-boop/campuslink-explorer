@@ -33,6 +33,8 @@ import (
 // App regroupe ce dont les pages ont besoin.
 type App struct {
 	api     *ClientAPI
+	meteo   *ClientMeteo   // 2e API : Open-Meteo
+	loisirs *ClientLoisirs // 3e API : Wikipédia (lieux à visiter)
 	pages   map[string]*template.Template
 	favoris *Favoris
 }
@@ -67,6 +69,8 @@ func main() {
 
 	app := &App{
 		api:     NouveauClient(base, cle, 8*time.Second, 10*time.Minute),
+		meteo:   NouveauClientMeteo(lireEnv("METEO_URL", "https://api.open-meteo.com"), 4*time.Second),
+		loisirs: NouveauClientLoisirs(lireEnv("WIKIPEDIA_URL", "https://fr.wikipedia.org"), 5*time.Second),
 		pages:   pages,
 		favoris: favoris,
 	}
@@ -266,6 +270,8 @@ type DonneesFiche struct {
 	MemeRegion    []Pays
 	EstFavori     bool
 	Avertissement string
+	Meteo         *Meteo          // nil si la météo n'a pas pu être chargée
+	Loisirs       []GroupeLoisirs // vide si Wikipédia n'a pas répondu
 }
 
 // element : la fiche d'un pays (route de détail de l'API + voisins + région).
@@ -303,6 +309,22 @@ func (app *App) element(w http.ResponseWriter, r *http.Request) {
 	for _, p := range region {
 		if !dejaAffiche[p.Codes.Alpha3] && len(d.MemeRegion) < 8 {
 			d.MemeRegion = append(d.MemeRegion, p)
+		}
+	}
+
+	// Deux API enchaînées : coordonnées de la capitale (REST Countries) → météo (Open-Meteo).
+	// Si la météo ne répond pas, on n'affiche simplement pas ce bloc.
+	if pays.CapOK {
+		if m, err := app.meteo.MeteoActuelle(ctx, pays.CapLat, pays.CapLng); err == nil {
+			d.Meteo = &m
+		} else {
+			log.Println("météo :", err)
+		}
+		// Loisirs autour de la capitale (Wikipédia). En cas d'échec, la section est simplement cachée.
+		if l, err := app.loisirs.LoisirsAutour(ctx, pays.CapLat, pays.CapLng); err == nil {
+			d.Loisirs = l
+		} else {
+			log.Println("loisirs :", err)
 		}
 	}
 

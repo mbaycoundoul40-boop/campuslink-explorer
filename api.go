@@ -67,6 +67,9 @@ type Pays struct {
 		Carte     string `json:"open_street_maps"`
 	} `json:"links"`
 
+	// Infos pratiques pour un voyageur (voir voyage.go).
+	InfosVoyage
+
 	// Champs dont la forme exacte peut varier : on les garde « bruts »
 	// puis on en extrait les noms lisibles (voir preparer).
 	CapitalesBrut json.RawMessage `json:"capitals"`
@@ -96,6 +99,7 @@ func (p *Pays) preparer() {
 	p.Langues = extraireNoms(p.LanguesBrut)
 	p.Monnaies = extraireNoms(p.MonnaiesBrut)
 	p.Superficie = lireSuperficie(p.AireBrute)
+	p.preparerVoyage()
 	p.Codes.Alpha3 = strings.ToUpper(p.Codes.Alpha3)
 	if p.Drapeau.PNG == "" && p.Codes.Alpha2 != "" {
 		p.Drapeau.PNG = "https://flags.restcountries.com/v5/w320/" + strings.ToLower(p.Codes.Alpha2) + ".png"

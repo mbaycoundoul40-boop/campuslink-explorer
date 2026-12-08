@@ -404,3 +404,17 @@ func TestFormaterNombre(t *testing.T) {
 		t.Errorf("obtenu %q", s)
 	}
 }
+
+func TestDelaiDonne504(t *testing.T) {
+	app := nouvelleApp(t, "http://localhost:1")
+	rec := httptest.NewRecorder()
+	app.erreurAPI(rec, ErrDelai)
+	if rec.Code != http.StatusGatewayTimeout {
+		t.Errorf("délai dépassé : attendu 504, obtenu %d", rec.Code)
+	}
+	rec = httptest.NewRecorder()
+	app.erreurAPI(rec, ErrServeur)
+	if rec.Code != http.StatusBadGateway {
+		t.Errorf("panne de l'API : attendu 502, obtenu %d", rec.Code)
+	}
+}

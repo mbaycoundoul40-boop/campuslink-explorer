@@ -174,7 +174,8 @@ func (app *App) erreurAPI(w http.ResponseWriter, err error) {
 	case errors.Is(err, ErrIntrouvable):
 		app.erreur(w, http.StatusNotFound, "Pays introuvable", "Aucun pays ne correspond à ce code.")
 	case errors.Is(err, ErrDelai):
-		app.erreur(w, http.StatusBadGateway, "L'API ne répond pas", "REST Countries a mis trop de temps à répondre. Réessayez dans un instant.")
+		// Niveau + : on distingue le délai dépassé (504) des autres pannes de l'API (502).
+		app.erreur(w, http.StatusGatewayTimeout, "L'API ne répond pas à temps", "REST Countries a mis trop de temps à répondre. Réessayez dans un instant.")
 	case errors.Is(err, ErrCle):
 		app.erreur(w, http.StatusBadGateway, "Clé API refusée", "La clé RESTCOUNTRIES_KEY du fichier .env est absente ou invalide.")
 	case errors.Is(err, ErrQuota):

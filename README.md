@@ -23,7 +23,16 @@ Mission FR05 · Développement web et consommation d'API · Ynov Campus Nanterre
 
 **Niveau +**
 
-- Page **Favoris** : bouton « Ajouter aux favoris » sur chaque fiche ; les favoris sont enregistrés côté serveur dans `data/favoris.json`.
+- **Favoris** : bouton « Ajouter aux favoris » sur chaque fiche, liste commune enregistrée côté serveur dans `data/favoris.json`, page « Favoris ».
+- **Cache** : la collection est gardée 10 minutes en mémoire, l'API n'est pas rappelée à chaque page.
+- **504** : un délai dépassé renvoie une page **504**, les autres pannes de l'API une page **502**.
+
+**Bonus réalisés**
+
+- **B2 Accessibilité** : lien « Aller au contenu », navigation au clavier avec contour visible (`:focus-visible`), texte alternatif sur chaque image, `aria-label` / `aria-current` sur le menu et la pagination.
+- **B7 En-têtes de sécurité et journal** : chaque réponse porte `X-Content-Type-Options`, `X-Frame-Options` et `Referrer-Policy` ; chaque requête est affichée dans le terminal avec son code et sa durée.
+- **B9 Tests automatisés** : `go test ./...` vérifie la recherche, les filtres, les tris, la pagination, les erreurs de l'API, les routes et les favoris.
+- **En plus** : noms des pays en français, recherche en français et en anglais, sans tenir compte des accents.
 
 ## 2. Prérequis et lancement (depuis un clone propre)
 
@@ -71,6 +80,11 @@ Routes de l'API exploitées (4) :
 3. `GET /countries/v5/borders/{CODE}` : pays voisins.
 4. `GET /countries/v5/region/{REGION}` : pays de la même région.
 
+**Recherche, filtres, tri et pagination sont programmés en Go.** Les paramètres `limit` et `offset` servent seulement à
+**récupérer** toute la collection (l'API renvoie 100 pays maximum par appel) ; le découpage en pages affiché sur le site
+(10, 20 ou 30) est calculé par notre code dans `catalogue.go`. La route `region/{REGION}` sert uniquement à afficher
+« Dans la même région » sur la fiche ; le filtre par région du catalogue est fait en Go.
+
 Source des données : REST Countries (citée dans le pied de page). Drapeaux : `flags.restcountries.com`.
 
 ## 5. Scénario de test
@@ -89,7 +103,7 @@ Source des données : REST Countries (citée dans le pied de page). Drapeaux : `
 | 10 | `GET /element?code=SEN` | Fiche | 200, fiche + voisins + même région | OK |
 | 11 | `GET /element?code=XYZ` | Code inexistant | 404 | OK |
 | 12 | `GET /nimporte-quoi` | **Adresse inconnue** | 404 | OK |
-| 13 | `GET /` avec `RESTCOUNTRIES_URL=http://localhost:9` | **API coupée** | 502, page d'erreur propre, le serveur continue | OK |
+| 13 | `GET /` avec `RESTCOUNTRIES_URL=http://localhost:9` dans `.env` | **API coupée** | 502, page d'erreur propre, le serveur continue | OK |
 | 14 | `.env` avec une fausse clé | Clé refusée (401) | 502 « Clé API refusée » | OK |
 | 15 | POST `/favoris` (code `SEN`) puis `GET /favoris` | Niveau + | Senegal apparaît dans les favoris, `data/favoris.json` mis à jour | OK |
 

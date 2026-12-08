@@ -1,0 +1,77 @@
+{{define "contenu"}}
+{{with .Donnees}}
+<section class="hero">
+  <div class="hero__texte">
+    <p class="surtitre">Atlas interactif</p>
+    <h1>Explorez les <span class="accent">pays du monde</span></h1>
+    <p class="hero__intro">
+      Capitales, populations, superficies, langues et pays voisins : CampusLink Explorer
+      réunit les données de {{nombre .Stats.NbPays}} pays et territoires, triées et filtrées par notre serveur Go.
+    </p>
+    <form class="recherche-rapide" action="/catalogue" method="get" role="search">
+      <label for="q-accueil" class="visuellement-cache">Rechercher un pays ou une capitale</label>
+      <input id="q-accueil" name="q" type="search" placeholder="Un pays ou une capitale… ex. Dakar" maxlength="60">
+      <button type="submit" class="bouton">Rechercher</button>
+    </form>
+  </div>
+</section>
+
+<section aria-labelledby="titre-chiffres">
+  <h2 id="titre-chiffres" class="titre-section">Le monde en chiffres</h2>
+  <div class="chiffres">
+    <article class="chiffre">
+      <p class="chiffre__valeur">{{nombre .Stats.NbPays}}</p>
+      <p class="chiffre__libelle">pays et territoires</p>
+    </article>
+    <article class="chiffre">
+      <p class="chiffre__valeur">{{nombre .Stats.PopulationTotal}}</p>
+      <p class="chiffre__libelle">habitants au total</p>
+    </article>
+    <article class="chiffre">
+      <p class="chiffre__valeur">{{.Stats.NbRegions}}</p>
+      <p class="chiffre__libelle">grandes régions</p>
+    </article>
+    <article class="chiffre">
+      <p class="chiffre__valeur">{{.Stats.NbEnclaves}}</p>
+      <p class="chiffre__libelle">pays sans accès à la mer</p>
+    </article>
+  </div>
+
+  <div class="records">
+    <a class="record" href="/element?code={{.Stats.PlusPeuple.Codes.Alpha3}}">
+      <span class="record__etiquette">Le plus peuplé</span>
+      <strong>{{.Stats.PlusPeuple.Nom}}</strong>
+      <span>{{nombre .Stats.PlusPeuple.Population}} habitants</span>
+    </a>
+    <a class="record" href="/element?code={{.Stats.PlusGrand.Codes.Alpha3}}">
+      <span class="record__etiquette">Le plus vaste</span>
+      <strong>{{.Stats.PlusGrand.Nom}}</strong>
+      <span>{{nombre .Stats.PlusGrand.Superficie}} km²</span>
+    </a>
+    <a class="record" href="/element?code={{.Stats.PlusPetit.Codes.Alpha3}}">
+      <span class="record__etiquette">Le plus petit</span>
+      <strong>{{.Stats.PlusPetit.Nom}}</strong>
+      <span>{{decimal .Stats.PlusPetit.Superficie}} km²</span>
+    </a>
+  </div>
+</section>
+
+<section class="panneau" aria-labelledby="titre-graphique">
+  <div class="panneau__entete">
+    <h2 id="titre-graphique" class="titre-section">Nombre de pays par région</h2>
+    <p class="note">Graphique SVG dessiné par le serveur Go.</p>
+  </div>
+  <img class="graphique" src="/graphique.svg" alt="Graphique : nombre de pays par région{{range .Regions}}, {{regionFR .Region}} {{.Nombre}}{{end}}" width="680">
+</section>
+
+<section aria-labelledby="titre-vedettes">
+  <div class="section-entete">
+    <h2 id="titre-vedettes" class="titre-section">Les six pays les plus peuplés</h2>
+    <a class="lien-fleche" href="/catalogue?tri=pop_desc">Voir tout le classement →</a>
+  </div>
+  <div class="grille">
+    {{range .Stats.Vedettes}}{{template "carte" .}}{{end}}
+  </div>
+</section>
+{{end}}
+{{end}}

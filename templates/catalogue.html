@@ -1,61 +1,87 @@
 {{define "contenu"}}
-<h1>Catalogue</h1>
-{{if .R.Avertissement}}<p class="alerte">{{.R.Avertissement}}</p>{{end}}
+{{with .Donnees}}
+<header class="page-entete">
+  <p class="surtitre">Catalogue</p>
+  <h1>Tous les pays</h1>
+  <p class="note">Recherche, filtres, tri et pagination sont calculés par notre serveur Go.</p>
+</header>
 
-<form method="get" action="/pays" class="filtres">
-  <label>Recherche
-    <input type="text" name="q" value="{{.R.Filtres.Recherche}}" placeholder="nom, nom officiel ou capitale">
-  </label>
-  <label>Région
-    <select name="region">
+<form class="filtres" action="/catalogue" method="get" aria-label="Rechercher, filtrer et trier">
+  <div class="champ champ--large">
+    <label for="q">Pays ou capitale</label>
+    <input id="q" name="q" type="search" value="{{.Filtres.Recherche}}" placeholder="ex. Sénégal, Madrid…" maxlength="60">
+  </div>
+
+  <div class="champ">
+    <label for="region">Région</label>
+    <select id="region" name="region">
       <option value="">Toutes</option>
-      {{range .R.RegionsDispo}}
-      <option value="{{.}}" {{if eq . $.R.Filtres.Region}}selected{{end}}>{{.}}</option>
-      {{end}}
+      {{$region := .Filtres.Region}}
+      {{range .Regions}}<option value="{{.Valeur}}" {{if eq .Valeur $region}}selected{{end}}>{{.Texte}}</option>{{end}}
     </select>
-  </label>
-  <label>Population minimale
-    <input type="number" name="pop_min" min="0" value="{{if .R.Filtres.PopMin}}{{.R.Filtres.PopMin}}{{end}}">
-  </label>
-  <label>Trier par
-    <select name="tri">
-      <option value="nom" {{if eq .R.Filtres.Tri "nom"}}selected{{end}}>Nom (A à Z)</option>
-      <option value="nom_desc" {{if eq .R.Filtres.Tri "nom_desc"}}selected{{end}}>Nom (Z à A)</option>
-      <option value="pop_desc" {{if eq .R.Filtres.Tri "pop_desc"}}selected{{end}}>Population (décroissante)</option>
-      <option value="pop_asc" {{if eq .R.Filtres.Tri "pop_asc"}}selected{{end}}>Population (croissante)</option>
+  </div>
+
+  <div class="champ">
+    <label for="pop_min">Population minimale</label>
+    <input id="pop_min" name="pop_min" type="number" min="0" step="1" inputmode="numeric"
+           value="{{if gt .Filtres.PopMin 0}}{{.Filtres.PopMin}}{{end}}" placeholder="ex. 1000000">
+  </div>
+
+  <div class="champ">
+    <label for="tri">Trier par</label>
+    <select id="tri" name="tri">
+      {{$tri := .Filtres.Tri}}
+      {{range .Tris}}<option value="{{.Valeur}}" {{if eq .Valeur $tri}}selected{{end}}>{{.Texte}}</option>{{end}}
     </select>
-  </label>
-  <label>Par page
-    <select name="taille">
-      <option value="10" {{if eq .R.Filtres.TaillePage 10}}selected{{end}}>10</option>
-      <option value="20" {{if eq .R.Filtres.TaillePage 20}}selected{{end}}>20</option>
-      <option value="30" {{if eq .R.Filtres.TaillePage 30}}selected{{end}}>30</option>
+  </div>
+
+  <div class="champ champ--petit">
+    <label for="par">Par page</label>
+    <select id="par" name="par">
+      {{$par := .Filtres.ParPage}}
+      {{range .Tailles}}<option value="{{.}}" {{if eq . $par}}selected{{end}}>{{.}}</option>{{end}}
     </select>
-  </label>
-  <button type="submit" class="bouton">Appliquer</button>
+  </div>
+
+  <div class="filtres__actions">
+    <button type="submit" class="bouton">Appliquer</button>
+    <a class="bouton bouton--discret" href="/catalogue">Réinitialiser</a>
+  </div>
 </form>
 
-<p>{{.R.TotalFiltres}} pays trouvés (page {{.R.Filtres.Page}} sur {{.R.TotalPages}})</p>
-
-{{if .R.PaysList}}
-<ul class="grille">
-  {{range .R.PaysList}}
-  <li class="carte">
-    <a href="/pays/{{.Code}}">
-      <img src="{{.DrapeauURL}}" alt="{{.DrapeauAlt}}" width="80">
-      <strong>{{.Nom}}</strong>
-      <span>{{.Capitale}}</span>
-    </a>
-  </li>
+{{with .Resultat}}
+<p class="compteur" role="status">
+  {{if .Total}}
+    <strong>{{.Total}}</strong> pays trouvé{{if gt .Total 1}}s{{end}} · affichage {{.Debut}} à {{.Fin}} · page {{.Page}} sur {{.NbPages}}
+  {{else}}
+    Aucun pays trouvé.
   {{end}}
-</ul>
-{{else}}
-<p>Aucun pays ne correspond à votre recherche.</p>
-{{end}}
-
-<p class="pagination">
-  {{if gt .R.Filtres.Page 1}}<a class="bouton" href="/pays?{{.R.Filtres.QueryPage .Prec}}">← Précédent</a>{{end}}
-  {{if lt .R.Filtres.Page .R.TotalPages}}<a class="bouton" href="/pays?{{.R.Filtres.QueryPage .Suiv}}">Suivant →</a>{{end}}
 </p>
+
+{{if .Pays}}
+<div class="grille">
+  {{range .Pays}}{{template "carte" .}}{{end}}
+</div>
+
+<nav class="pagination" aria-label="Pagination">
+  {{if .LienPrecedent}}<a class="pagination__lien" href="{{.LienPrecedent}}" rel="prev">← Précédent</a>{{else}}<span class="pagination__lien desactive" aria-disabled="true">← Précédent</span>{{end}}
+  <span class="pagination__numeros">
+    {{range .Pages}}
+      {{if .Ellipse}}<span class="pagination__ellipse">…</span>
+      {{else if .Actif}}<span class="pagination__numero actif" aria-current="page">{{.Numero}}</span>
+      {{else}}<a class="pagination__numero" href="{{.URL}}">{{.Numero}}</a>{{end}}
+    {{end}}
+  </span>
+  {{if .LienSuivant}}<a class="pagination__lien" href="{{.LienSuivant}}" rel="next">Suivant →</a>{{else}}<span class="pagination__lien desactive" aria-disabled="true">Suivant →</span>{{end}}
+</nav>
+{{else}}
+<div class="vide">
+  <p class="vide__icone" aria-hidden="true">🔍</p>
+  <h2>Aucun résultat</h2>
+  <p>Essayez un autre mot, une autre région ou une population minimale plus petite.</p>
+  <a class="bouton" href="/catalogue">Voir tous les pays</a>
+</div>
 {{end}}
-/
+{{end}}
+{{end}}
+{{end}}

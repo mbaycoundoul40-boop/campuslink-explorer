@@ -1,0 +1,13 @@
+# Secrets : le vrai fichier .env ne doit JAMAIS partir sur GitHub
+.env
+
+# Exécutables produits par go build
+campuslink-explorer
+campuslink-explorer.exe
+*.exe
+
+# Fichiers temporaires
+data/*.tmp
+*.log
+.DS_Store
+.vscode/

@@ -1,11 +1,73 @@
 {{define "contenu"}}
-<a href="/pays">← Retour au catalogue</a>
-<h1>{{.Pays.Nom.Commun}}</h1>
-<img src="{{.Pays.Drapeau.PNG}}" alt="Drapeau : {{.Pays.Nom.Commun}}" width="200">
-<ul>
-  <li>Capitale : {{range .Pays.Capitale}}{{.}} {{end}}</li>
-  <li>Région : {{.Pays.Region}}</li>
-  <li>Population : {{.Pays.Population}}</li>
-  <li>Superficie : {{.Pays.Superficie}} km²</li>
-</ul>
+{{with .Donnees}}
+{{$p := .Pays}}
+<nav class="fil" aria-label="Fil d'Ariane">
+  <a href="/">Accueil</a> <span aria-hidden="true">›</span>
+  <a href="/catalogue">Catalogue</a> <span aria-hidden="true">›</span>
+  <span aria-current="page">{{$p.Nom}}</span>
+</nav>
+
+{{if .Avertissement}}<p class="alerte" role="status">{{.Avertissement}}</p>{{end}}
+
+<section class="fiche">
+  <div class="fiche__drapeau">
+    {{if $p.Drapeau.PNG}}<img src="{{$p.Drapeau.PNG}}" alt="Drapeau : {{$p.Nom}}">{{else}}<span class="carte__emoji">{{$p.Drapeau.Emoji}}</span>{{end}}
+  </div>
+
+  <div class="fiche__texte">
+    <span class="badge">{{regionFR $p.Region}}{{if $p.SousRegion}} · {{$p.SousRegion}}{{end}}</span>
+    <h1>{{$p.Nom}}</h1>
+    {{if ne $p.NomOfficiel $p.Nom}}<p class="fiche__officiel">{{$p.NomOfficiel}}</p>{{end}}
+    {{if ne $p.Noms.Commun $p.Nom}}<p class="fiche__officiel">En anglais : {{$p.Noms.Commun}}</p>{{end}}
+
+    {{if .EstFavori}}
+      <form action="/favoris/retirer" method="post">
+        <input type="hidden" name="code" value="{{$p.Codes.Alpha3}}">
+        <input type="hidden" name="retour" value="fiche">
+        <button type="submit" class="bouton bouton--favori actif">★ Dans mes favoris · retirer</button>
+      </form>
+    {{else}}
+      <form action="/favoris" method="post">
+        <input type="hidden" name="code" value="{{$p.Codes.Alpha3}}">
+        <button type="submit" class="bouton bouton--favori">☆ Ajouter aux favoris</button>
+      </form>
+    {{end}}
+  </div>
+</section>
+
+<section class="details" aria-label="Informations">
+  <article class="detail"><h2>Capitale</h2><p>{{if $p.Capitales}}{{joindre $p.Capitales ", "}}{{else}}—{{end}}</p></article>
+  <article class="detail"><h2>Population</h2><p>{{nombre $p.Population}} hab.</p></article>
+  <article class="detail"><h2>Superficie</h2><p>{{if $p.Superficie}}{{nombre $p.Superficie}} km²{{else}}—{{end}}</p></article>
+  <article class="detail"><h2>Densité</h2><p>{{if $p.Superficie}}{{decimal $p.Densite}} hab./km²{{else}}—{{end}}</p></article>
+  <article class="detail"><h2>Langues</h2><p>{{if $p.Langues}}{{joindre $p.Langues ", "}}{{else}}—{{end}}</p></article>
+  <article class="detail"><h2>Monnaies</h2><p>{{if $p.Monnaies}}{{joindre $p.Monnaies ", "}}{{else}}—{{end}}</p></article>
+  <article class="detail"><h2>Codes</h2><p>{{$p.Codes.Alpha3}}{{if $p.Codes.Alpha2}} · {{$p.Codes.Alpha2}}{{end}}</p></article>
+  <article class="detail"><h2>Accès à la mer</h2><p>{{if $p.Enclave}}Non (pays enclavé){{else}}Oui{{end}}</p></article>
+  {{if $p.Fuseaux}}<article class="detail"><h2>Fuseaux horaires</h2><p>{{joindre $p.Fuseaux ", "}}</p></article>{{end}}
+</section>
+
+{{if or $p.Liens.Wikipedia $p.Liens.Carte}}
+<p class="liens-externes">
+  {{if $p.Liens.Wikipedia}}<a href="{{$p.Liens.Wikipedia}}" rel="noopener" target="_blank">Wikipédia ↗</a>{{end}}
+  {{if $p.Liens.Carte}}<a href="{{$p.Liens.Carte}}" rel="noopener" target="_blank">Voir sur la carte ↗</a>{{end}}
+</p>
+{{end}}
+
+<section aria-labelledby="titre-voisins">
+  <h2 id="titre-voisins" class="titre-section">Pays voisins</h2>
+  {{if .Voisins}}
+    <div class="grille grille--compacte">{{range .Voisins}}{{template "carte" .}}{{end}}</div>
+  {{else}}
+    <p class="note">{{$p.Nom}} n'a pas de frontière terrestre avec un autre pays.</p>
+  {{end}}
+</section>
+
+{{if .MemeRegion}}
+<section aria-labelledby="titre-region">
+  <h2 id="titre-region" class="titre-section">Dans la même région · {{regionFR $p.Region}}</h2>
+  <div class="grille grille--compacte">{{range .MemeRegion}}{{template "carte" .}}{{end}}</div>
+</section>
+{{end}}
+{{end}}
 {{end}}

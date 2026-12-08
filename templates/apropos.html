@@ -1,12 +1,68 @@
 {{define "contenu"}}
-<h1>À propos</h1>
-<h2>L'équipe</h2>
-<p>Basma, Mbayang et Sanna.</p>
-<h2>Journal de bord</h2>
-<ol>
-  <li>Décision technique 1 : pourquoi ?</li>
-  <li>Décision technique 2 : pourquoi ?</li>
-  <li>Décision technique 3 : pourquoi ?</li>
-</ol>
-<p>Ce que nous changerions avec une semaine de plus : …</p>
+<header class="page-entete">
+  <p class="surtitre">À propos</p>
+  <h1>L'équipe et le journal de bord</h1>
+  <p class="note">CampusLink Explorer est un site web écrit en Go (bibliothèque standard uniquement) qui consomme l'API publique REST Countries.</p>
+</header>
+
+<section aria-labelledby="titre-equipe">
+  <h2 id="titre-equipe" class="titre-section">L'équipe</h2>
+  <div class="equipe">
+    <article class="membre">
+      <span class="membre__initiale" aria-hidden="true">B</span>
+      <h3>Basma</h3>
+      <p>Client de l'API (<code>api.go</code>), gestion des erreurs et des délais, tests automatiques.</p>
+    </article>
+    <article class="membre">
+      <span class="membre__initiale" aria-hidden="true">M</span>
+      <h3>Mbayang</h3>
+      <p>Serveur et routes (<code>main.go</code>), catalogue : recherche, filtres, tri, pagination (<code>catalogue.go</code>).</p>
+    </article>
+    <article class="membre">
+      <span class="membre__initiale" aria-hidden="true">S</span>
+      <h3>Sanna</h3>
+      <p>Templates HTML, design (<code>style.css</code>), graphique SVG et page Favoris.</p>
+    </article>
+  </div>
+</section>
+
+<section aria-labelledby="titre-journal">
+  <h2 id="titre-journal" class="titre-section">Journal de bord : 4 décisions techniques</h2>
+  <ol class="journal">
+    <li>
+      <h3>Récupérer tous les pays une fois, puis les garder 10 minutes en mémoire</h3>
+      <p><strong>Pourquoi :</strong> l'API limite le nombre d'appels (20 requêtes par 10 secondes) et renvoie au plus 100 pays par page.
+      Notre serveur lit les pages une à une (<code>offset</code>), puis garde la liste en cache. La recherche, les filtres et le tri
+      se font ensuite en Go, instantanément, sans rappeler l'API à chaque clic.</p>
+    </li>
+    <li>
+      <h3>Un délai maximal sur chaque appel et une page d'erreur claire</h3>
+      <p><strong>Pourquoi :</strong> si l'API est lente ou en panne, le site ne doit jamais rester bloqué ni s'arrêter.
+      Chaque appel a un délai de 8 secondes ; les réponses 404, 401, 429, 5xx et le JSON cassé sont transformés en pages 404 ou 502.
+      Un « middleware » récupère aussi toute panique pour que le serveur continue de tourner.</p>
+    </li>
+    <li>
+      <h3>Des templates séparés avec <code>html/template</code> et un squelette commun</h3>
+      <p><strong>Pourquoi :</strong> <code>base.html</code> contient l'en-tête et le pied de page une seule fois. <code>html/template</code>
+      échappe automatiquement tout texte venant de l'API ou du visiteur, ce qui protège contre l'injection de code (XSS).</p>
+    </li>
+    <li>
+      <h3>Afficher les pays en français, chercher en français et en anglais</h3>
+      <p><strong>Pourquoi :</strong> l'API renvoie les noms en anglais (« Spain », « Morocco »), alors que notre public est francophone.
+      Nous utilisons le champ <code>names.translations.fra</code> de l'API pour afficher « Espagne » ou « Maroc ».
+      La recherche vérifie le nom français, le nom anglais, le nom officiel et la capitale, sans tenir compte des majuscules
+      ni des accents : « maroc », « Morocco » et « Rabat » trouvent le même pays.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="panneau" aria-labelledby="titre-semaine">
+  <h2 id="titre-semaine" class="titre-section">Avec une semaine de plus</h2>
+  <ul class="liste-puces">
+    <li>Un mode secours : une copie locale des données (<code>data/secours.json</code>) affichée si l'API est coupée.</li>
+    <li>Des favoris propres à chaque visiteur (avec un cookie) au lieu d'une liste commune.</li>
+    <li>Une page « Comparer » pour mettre deux pays côte à côte.</li>
+    <li>Traduire aussi les sous-régions, les langues et les monnaies en français.</li>
+  </ul>
+</section>
 {{end}}

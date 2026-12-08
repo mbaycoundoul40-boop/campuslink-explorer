@@ -1,0 +1,13 @@
+{{define "contenu"}}
+{{with .Donnees}}
+<section class="erreur">
+  <p class="erreur__code">{{.Code}}</p>
+  <h1>{{.Titre}}</h1>
+  <p>{{.Message}}</p>
+  <div class="erreur__actions">
+    <a class="bouton" href="/">Retour à l'accueil</a>
+    <a class="bouton bouton--discret" href="/catalogue">Voir le catalogue</a>
+  </div>
+</section>
+{{end}}
+{{end}}

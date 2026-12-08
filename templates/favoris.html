@@ -1,0 +1,28 @@
+{{define "contenu"}}
+<header class="page-entete">
+  <p class="surtitre">Niveau +</p>
+  <h1>Mes favoris</h1>
+  <p class="note">Les favoris sont enregistrés côté serveur dans <code>data/favoris.json</code>.</p>
+</header>
+
+{{if .Donnees}}
+<div class="grille">
+  {{range .Donnees}}
+  <div class="favori">
+    {{template "carte" .}}
+    <form action="/favoris/retirer" method="post">
+      <input type="hidden" name="code" value="{{.Codes.Alpha3}}">
+      <button type="submit" class="bouton bouton--discret bouton--plein">Retirer des favoris</button>
+    </form>
+  </div>
+  {{end}}
+</div>
+{{else}}
+<div class="vide">
+  <p class="vide__icone" aria-hidden="true">☆</p>
+  <h2>Aucun favori pour l'instant</h2>
+  <p>Ouvrez la fiche d'un pays et cliquez sur « Ajouter aux favoris ».</p>
+  <a class="bouton" href="/catalogue">Parcourir le catalogue</a>
+</div>
+{{end}}
+{{end}}

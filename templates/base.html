@@ -1,0 +1,59 @@
+{{define "base"}}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Titre}} · CampusLink Explorer</title>
+  <meta name="description" content="CampusLink Explorer : explorez les pays du monde, leurs capitales, leurs populations et leurs voisins.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v=5">
+</head>
+<body>
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="entete">
+    <div class="conteneur entete__barre">
+      <a class="logo" href="/" aria-label="CampusLink Explorer, accueil">
+        <span class="logo__globe" aria-hidden="true">◍</span>
+        <span>CampusLink <em>Explorer</em></span>
+      </a>
+      <nav class="menu" aria-label="Menu principal">
+        <a href="/" {{if eq .Actif "accueil"}}class="actif" aria-current="page"{{end}}>Accueil</a>
+        <a href="/catalogue" {{if eq .Actif "catalogue"}}class="actif" aria-current="page"{{end}}>Catalogue</a>
+        <a href="/favoris" {{if eq .Actif "favoris"}}class="actif" aria-current="page"{{end}}>Favoris</a>
+        <a href="/apropos" {{if eq .Actif "apropos"}}class="actif" aria-current="page"{{end}}>À propos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu" class="conteneur">
+    {{template "contenu" .}}
+  </main>
+
+  <footer class="pied">
+    <div class="conteneur pied__grille">
+      <p><strong>CampusLink Explorer</strong> · Mission FR05 · Ynov Campus Nanterre · {{.Annee}}</p>
+      <p>Source des données : <a href="https://restcountries.com" rel="noopener">REST Countries</a> (API v5). Drapeaux : flags.restcountries.com.</p>
+    </div>
+  </footer>
+</body>
+</html>{{end}}
+
+{{/* Carte d'un pays, réutilisée par l'accueil, le catalogue, la fiche et les favoris. */}}
+{{define "carte"}}
+<a class="carte" href="/element?code={{.Codes.Alpha3}}">
+  <div class="carte__drapeau">
+    {{if .Drapeau.PNG}}<img src="{{.Drapeau.PNG}}" alt="Drapeau : {{.Nom}}" loading="lazy">{{else}}<span class="carte__emoji">{{.Drapeau.Emoji}}</span>{{end}}
+  </div>
+  <div class="carte__corps">
+    <span class="badge">{{regionFR .Region}}</span>
+    <h3 class="carte__titre">{{.Nom}}</h3>
+    <dl class="carte__infos">
+      <div><dt>Capitale</dt><dd>{{.Capitale}}</dd></div>
+      <div><dt>Population</dt><dd>{{nombre .Population}}</dd></div>
+    </dl>
+  </div>
+</a>
+{{end}}
